@@ -11,11 +11,13 @@ router = APIRouter(prefix="/cart", tags=["cart"])
 
 class CartIn(BaseModel):
     quantity: int = Field(ge=1, le=100)
+    custom_message: str | None = Field(default=None, max_length=200)
 
 def find_item(db: Session, user_id: int, product_id: int):
     return db.scalar(select(CartItem).where(
         CartItem.user_id == user_id,
         CartItem.product_id == product_id))
+
 
 @router.get("")
 def view_cart(user: User = Depends(current_user),
@@ -27,6 +29,7 @@ def view_cart(user: User = Depends(current_user),
         .order_by(CartItem.id)).all()
     items = [{"product_id": p.id, "name": p.name, "price": p.price,
               "image_url": p.image_url, "quantity": c.quantity,
+              "custom_message": c.custom_message,
               "subtotal": p.price * c.quantity} for c, p in rows]
     total = sum((i["subtotal"] for i in items), Decimal("0"))
     return {"items": items, "total": total}
@@ -40,12 +43,16 @@ def set_item(product_id: int, data: CartIn,
         raise HTTPException(404, "Product not found")
     if data.quantity > product.stock:
         raise HTTPException(400, "Not enough stock")
+    message = (data.custom_message or "").strip() or None
+    if message and not product.customizable:
+        raise HTTPException(400, "This gift can't be personalised")
     item = find_item(db, user.id, product_id)
     if item:
         item.quantity = data.quantity
+        item.custom_message = message
     else:
         db.add(CartItem(user_id=user.id, product_id=product_id,
-                        quantity=data.quantity))
+                        quantity=data.quantity, custom_message=message))
     db.commit()
     return {"message": "Cart updated"}
 

@@ -11,31 +11,53 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int quantity = 1;
   bool loading = false;
+  final message = TextEditingController();
+
+  @override
+  void dispose() {
+    message.dispose();
+    super.dispose();
+  }
 
   Future<void> add() async {
     setState(() => loading = true);
-    String message = 'Added to cart';
+    String text = 'Added to cart';
     try {
-      await Api.addToCart(widget.product['id'], quantity);
+      await Api.addToCart(
+        widget.product['id'],
+        quantity,
+        message: message.text.trim(),
+      );
     } catch (e) {
-      message = '$e';
+      text = '$e';
     }
     if (!mounted) return;
     setState(() => loading = false);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
     final stock = p['stock'] as int;
+    final customizable = p['customizable'] == true;
+    final url = p['image_url'] as String?;
     return Scaffold(
       appBar: AppBar(title: Text(p['name'])),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
+          if (url != null && url.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                url,
+                height: 220,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stack) => const SizedBox(),
+              ),
+            ),
+          const SizedBox(height: 12),
           Text(
             '₹${p['price']}',
             style: Theme.of(context).textTheme.headlineMedium,
@@ -43,13 +65,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 12),
           Text(p['description']),
           const SizedBox(height: 12),
-          Text(
-            p['customizable'] == true
-                ? 'Can be personalised'
-                : 'Not customisable',
-          ),
           Text(stock > 0 ? '$stock in stock' : 'Out of stock'),
-          const SizedBox(height: 24),
+          if (customizable) ...[
+            const SizedBox(height: 16),
+            TextField(
+              controller: message,
+              maxLength: 200,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Personal message or name (optional)',
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
           Row(
             children: [
               IconButton(

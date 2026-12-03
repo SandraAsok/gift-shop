@@ -1,9 +1,35 @@
+import 'package:app/signup_screen.dart';
+import 'package:app/theme.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'products_screen.dart';
 
-void main() =>
-    runApp(const MaterialApp(title: 'Gift Shop', home: LoginScreen()));
+void main() => runApp(
+  MaterialApp(
+    title: 'Gift Shop',
+    theme: appTheme,
+    debugShowCheckedModeBanner: false,
+    home: const AuthGate(),
+  ),
+);
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: Api.hasToken(),
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return snap.data! ? const ProductsScreen() : const LoginScreen();
+      },
+    );
+  }
+}
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -59,6 +85,12 @@ class _LoginScreenState extends State<LoginScreen> {
           FilledButton(
             onPressed: loading ? null : submit,
             child: Text(loading ? 'Please wait...' : 'Login'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const SignupScreen())),
+            child: const Text('Create account'),
           ),
         ],
       ),

@@ -3,6 +3,9 @@ from fastapi import FastAPI
 app = FastAPI(title="Gift Shop API")
 from fastapi.middleware.cors import CORSMiddleware
 
+from admin import router as admin_router
+app.include_router(admin_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",

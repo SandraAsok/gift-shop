@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -23,24 +24,39 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+  List<Map<String, String>> recentTurns() {
+    final ok = chat.where((m) => m['error'] != true).toList();
+    final recent = ok.length > 8 ? ok.sublist(ok.length - 8) : ok;
+    return [
+      for (final m in recent)
+        {
+          'role': m['role'] as String,
+          'text': '${m['text']}'.length > 1000
+              ? '${m['text']}'.substring(0, 1000)
+              : '${m['text']}',
+        },
+    ];
+  }
+
   Future<void> send() async {
     final text = message.text.trim();
     if (text.length < 3 || loading) return;
     final max = double.tryParse(budget.text.trim());
+    final history = recentTurns(); // before adding the new message
     setState(() {
       chat.add({'role': 'user', 'text': text});
       loading = true;
     });
     message.clear();
     try {
-      final r = await Api.chat(text, max);
+      final r = await Api.chat(text, max, history);
       chat.add({
         'role': 'ai',
         'text': r['reply'],
         'products': r['products'] ?? [],
       });
     } catch (e) {
-      chat.add({'role': 'ai', 'text': '$e', 'products': []});
+      chat.add({'role': 'ai', 'text': '$e', 'products': [], 'error': true});
     }
     if (!mounted) return;
     setState(() => loading = false);
@@ -54,10 +70,37 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> addOne(Map<String, dynamic> p) async {
+    String msg = '${p['name']} added to cart';
+    try {
+      await Api.addToCart(p['id'], 1);
+    } catch (e) {
+      msg = '$e';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Gift Helper')),
+      appBar: AppBar(
+        title: const Text('Gift Helper'),
+        actions: [
+          IconButton(
+            tooltip: 'New chat',
+            icon: const Icon(Icons.refresh),
+            onPressed: loading ? null : () => setState(chat.clear),
+          ),
+          IconButton(
+            tooltip: 'Cart',
+            icon: const Icon(Icons.shopping_cart_outlined),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const CartScreen())),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -98,8 +141,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ListTile(
                                       contentPadding: EdgeInsets.zero,
                                       title: Text(p['name']),
-                                      subtitle: Text('₹${p['price']}'),
-                                      trailing: const Icon(Icons.chevron_right),
+                                      subtitle: Text(
+                                        '₹${p['price']}${p['customizable'] == true ? ' · personalisable' : ''}',
+                                      ),
+                                      trailing: TextButton(
+                                        onPressed: () => addOne(p),
+                                        child: const Text('Add'),
+                                      ),
                                       onTap: () => Navigator.of(context).push(
                                         MaterialPageRoute(
                                           builder: (_) =>

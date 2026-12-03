@@ -29,6 +29,7 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    is_admin: bool = False
 
 @router.post("/signup", response_model=UserOut, status_code=201)
 def signup(data: SignupIn, db: Session = Depends(get_db)):

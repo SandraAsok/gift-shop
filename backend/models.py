@@ -10,6 +10,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    is_admin: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 class Product(Base):
     __tablename__ = "products"
@@ -31,6 +32,7 @@ class CartItem(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     quantity: Mapped[int] = mapped_column(default=1)
+    custom_message: Mapped[str | None]
 
 class Order(Base):
     __tablename__ = "orders"
@@ -40,6 +42,9 @@ class Order(Base):
     status: Mapped[str] = mapped_column(String(30), default="pending")
     address: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    gift_wrap: Mapped[bool] = mapped_column(default=False, server_default="false")
+    gift_wrap_fee: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), default=0, server_default="0")
 
 class OrderItem(Base):
     __tablename__ = "order_items"
