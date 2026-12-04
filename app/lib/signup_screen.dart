@@ -1,6 +1,6 @@
+import 'package:app/shell.dart';
 import 'package:flutter/material.dart';
 import 'api.dart';
-import 'products_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -29,7 +29,7 @@ class _SignupScreenState extends State<SignupScreen> {
       await Api.login(email.text.trim(), password.text);
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const ProductsScreen()),
+        MaterialPageRoute(builder: (_) => const MainShell()),
         (_) => false,
       );
     } catch (e) {

@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "960405796808",
+    "project_id": "gift-shop-4f44b",
+    "storage_bucket": "gift-shop-4f44b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:960405796808:android:dfbf6d132bba54bf9a72fd",
+        "android_client_info": {
+          "package_name": "com.example.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "960405796808-bilqgpssi5m646nddfbvha29hdjfq3v8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAv2adD0GMMquRfzIQ9FzPYQbRshlcVyoA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "960405796808-bilqgpssi5m646nddfbvha29hdjfq3v8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

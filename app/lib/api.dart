@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -47,7 +48,13 @@ class Api {
   static Future<bool> hasToken() async =>
       await storage.read(key: 'token') != null;
 
-  static Future<void> logout() => storage.delete(key: 'token');
+  static Future<void> logout() async {
+    await storage.delete(key: 'token');
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {}
+  }
+
   static Future<List<dynamic>> products() async {
     final res = await http
         .get(Uri.parse('$baseUrl/products'))
@@ -228,4 +235,34 @@ class Api {
 
   static Future<void> setOrderStatus(int id, String status) =>
       _adminSend('PATCH', '/admin/orders/$id/status', {'status': status});
+
+  static Future<Map<String, dynamic>> me() async {
+    final res = await http
+        .get(Uri.parse('$baseUrl/auth/me'), headers: await _authHeaders())
+        .timeout(const Duration(seconds: 10));
+    if (res.statusCode == 401) throw 'Please log in again';
+    if (res.statusCode != 200) throw 'Could not load profile';
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  static Future<void> firebaseLogin(String idToken, {String? name}) async {
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/auth/firebase'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'id_token': idToken,
+            if (name != null && name.isNotEmpty) 'name': name,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (res.statusCode == 401) throw 'Sign-in could not be verified';
+    if (res.statusCode == 409)
+      throw 'This account conflicts with an existing one';
+    if (res.statusCode != 200) throw 'Sign-in failed (${res.statusCode})';
+    await storage.write(
+      key: 'token',
+      value: jsonDecode(res.body)['access_token'],
+    );
+  }
 }

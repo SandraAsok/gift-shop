@@ -8,8 +8,10 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
-    email: Mapped[str] = mapped_column(String(255), unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str | None] = mapped_column(String(255), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True)
+    firebase_uid: Mapped[str | None] = mapped_column(String(128), unique=True)
     is_admin: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 class Product(Base):
